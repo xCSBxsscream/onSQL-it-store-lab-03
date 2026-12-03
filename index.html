@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Store — Cloud NoSQL CRUD Lab (Firebase Firestore)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(135deg, #ffffff 0%, #eef2ff 50%, #f5f3ff 100%);
+      min-height: 100vh;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+
+
+    /* ซ่อนส่วนที่กำหนด */
+    .hidden {
+      display: none !important;
+    }
+
+    /* พื้นหลังหน้า Login */
+    .login-screen {
+      min-height: 75vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 35px 15px;
+      background: linear-gradient(135deg,
+          #eef2ff,
+          #e0e7ff,
+          #f5f3ff);
+      border-radius: 24px;
+    }
+
+    /* กล่อง Login */
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      padding: 40px 35px;
+      border-radius: 24px;
+      box-shadow: 0 15px 45px rgba(79, 70, 229, 0.13);
+      text-align: center;
+    }
+
+    /* โลโก้ */
+    .login-logo {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #4f46e5, #818cf8);
+      color: white;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    /* หัวข้อ */
+    .login-card h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1e1b4b;
+      margin-bottom: 8px;
+    }
+
+    .login-subtitle {
+      color: #64748b;
+      margin-bottom: 30px;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    .login-field {
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .login-field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+
+    .login-field input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      outline: none;
+      font-size: 15px;
+      background: #f8fafc;
+      box-sizing: border-box;
+      transition: 0.3s;
+    }
+
+    .login-field input:focus {
+      border-color: #6366f1;
+      background: white;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+    }
+
+    /* ปุ่ม Login */
+    .login-button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: 0.3s;
+    }
+
+    .login-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+
+    /* ข้อความ Error */
+    .login-error {
+      color: #dc2626;
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    /* Footer */
+    .login-footer {
+      border-top: 1px solid #f1f5f9;
+      margin-top: 25px;
+      padding-top: 20px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    /* รองรับมือถือ */
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 30px 22px;
+      }
+
+      .login-card h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body class="p-4 md:p-8 text-slate-700">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Config Warning -->
+    <div id="configWarning" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
+      <strong>ยังไม่ได้ตั้งค่า Firebase:</strong> กรุณานำค่า <code>firebaseConfig</code> จาก Firebase Console
+      มาวางแทนที่ในไฟล์ <code>index.html</code> ก่อนใช้งาน
+    </div>
+
+    <!-- ส่วนที่ 1: กล่อง Login -->
+
+    <!-- Modern Login Section -->
+    <div id="loginSection" class="login-screen">
+
+      <div class="login-card">
+
+        <div class="login-logo">IT</div>
+
+        <h1>Welcome Back!</h1>
+        <p class="login-subtitle">
+          เข้าสู่ระบบ IT Store
+        </p>
+
+        <form id="loginForm">
+
+          <div class="login-field">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" placeholder="example@email.com" required>
+          </div>
+
+          <div class="login-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="กรอกรหัสผ่าน" required>
+          </div>
+
+          <button type="submit" class="login-button">
+            เข้าสู่ระบบ →
+          </button>
+
+        </form>
+
+        <p id="loginError" class="login-error"></p>
+
+        <div class="login-footer">
+          © 2026 IT Store. All rights reserved.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- ส่วนจัดการสินค้า ซ่อนไว้ก่อน Login -->
+    <div id="productsSection" class="hidden space-y-6">
+
+
+      <!-- แถบแสดงผู้ใช้งานและปุ่ม Logout -->
+      <div class="card rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+
+        <div class="text-sm text-slate-600">
+          ผู้ใช้งานปัจจุบัน:
+          <strong id="userEmail" class="text-indigo-600">
+            -
+          </strong>
+        </div>
+
+        <button id="logoutBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-medium transition">
+          ออกจากระบบ
+        </button>
+
+      </div>
+
+      <!-- Header -->
+      <header class="card rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">Cloud NoSQL
+              (Firestore)</span>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">● Real-time
+              CRUD</span>
+          </div>
+          <h1 class="text-2xl font-semibold text-slate-800 mt-2">IT Store — Document Database</h1>
+          <p class="text-sm text-slate-500">ระบบคลังสินค้าตัวอย่าง CRUD (Create, Read, Update, Delete) แบบ Schema-less
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnSeed"
+            class="px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-sm font-medium transition">
+            + โหลดข้อมูลตัวอย่าง
+          </button>
+          <button id="btnClear"
+            class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-sm font-medium transition">
+            ล้าง Collection
+          </button>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Form: Create Document -->
+        <section class="card rounded-2xl p-6 shadow-sm h-fit">
+          <h2 class="text-lg font-semibold text-slate-800 mb-4">เพิ่ม Document ใหม่</h2>
+          <form id="productForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">ชื่อสินค้า (name)</label>
+              <input type="text" id="name" required placeholder="เช่น ESP32-S3 DevKit"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">หมวดหมู่ (category)</label>
+                <input type="text" id="category" required placeholder="Microcontroller"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">ราคา (price)</label>
+                <input type="number" id="price" required min="0" placeholder="350"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">คุณสมบัติเฉพาะ (specs — JSON)</label>
+              <textarea id="specs" rows="4"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300">{"cpu": "Dual-Core", "flash": "16MB"}</textarea>
+              <p class="text-xs text-slate-400 mt-1">* Schema-less: แต่ละ Document มีฟิลด์ใน specs ต่างกันได้</p>
+            </div>
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm transition">
+              บันทึกขึ้น Cloud
+            </button>
+          </form>
+        </section>
+
+        <!-- List: Read / Update / Delete Documents -->
+        <section class="lg:col-span-2 space-y-4">
+          <div class="card rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <input type="text" id="searchInput" placeholder="ค้นหาชื่อสินค้า หรือ หมวดหมู่..."
+              class="w-full sm:w-72 px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+            <div class="text-sm text-slate-500">
+              จำนวนทั้งหมด: <strong id="docCount" class="text-indigo-600">0</strong> Documents
+            </div>
+          </div>
+          <div id="docList" class="space-y-3">
+            <div class="card rounded-2xl p-10 text-center text-slate-400">กำลังเชื่อมต่อ Firebase Firestore...</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK (CDN) -->
+  <script type="module">
+    
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
+import {
+    getAuth,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+import {
+    getFirestore, collection, addDoc, updateDoc, deleteDoc,
+    doc, onSnapshot, query, orderBy, getDocs, writeBatch
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+
+    // ============================================================
+    // วางค่า firebaseConfig จาก Firebase Console ที่นี่
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBz2mzdHWuyCW3solH2gKnru3fUPq6o7AU",
+      authDomain: "it-store-lab-13b57.firebaseapp.com",
+      projectId: "it-store-lab-13b57",
+      storageBucket: "it-store-lab-13b57.firebasestorage.app",
+      messagingSenderId: "1063325988381",
+      appId: "1:1063325988381:web:adb81263141d20fb2438f4"
+    };
+
+    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+      document.getElementById("configWarning").classList.remove("hidden");
+      document.getElementById("docList").innerHTML = `
+        <div class="card rounded-2xl p-10 text-center text-amber-700">
+          กรุณานำค่า <strong>firebaseConfig</strong> มาใส่ในโค้ดก่อนเริ่มต้นใช้งาน
+        </div>`;
+      throw new Error("Missing Firebase Configuration");
+    }
+
+    
+// เริ่มต้น Firebase
+const app = initializeApp(firebaseConfig);
+
+// เริ่มต้น Firebase Authentication
+const auth = getAuth(app);
+
+// เริ่มต้น Firestore
+const db = getFirestore(app);
+const productsCol = collection(db, "products");
+
+let allDocs = [];
+
+// ตัวแปรสำหรับหยุดฟังข้อมูล Firestore
+let unsubscribeProducts = null;
+
+// อ้างอิง HTML Elements
+const loginSection = document.getElementById("loginSection");
+const productsSection = document.getElementById("productsSection");
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
+const userEmail = document.getElementById("userEmail");
+const logoutBtn = document.getElementById("logoutBtn");
+
+// ระบบ Login
+loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    loginError.textContent = "";
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+
+        loginForm.reset();
+
+    } catch (error) {
+        console.error("Login Error:", error);
+
+        loginError.textContent =
+            "เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบ Email และ Password";
+    }
+});
+
+// ระบบ Logout
+logoutBtn.addEventListener("click", async () => {
+    try {
+        await signOut(auth);
+    } catch (error) {
+        console.error("Logout Error:", error);
+
+        Swal.fire(
+            "เกิดข้อผิดพลาด",
+            "ไม่สามารถออกจากระบบได้",
+            "error"
+        );
+    }
+});
+
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = String(text ?? "");
+      return div.innerHTML;
+    }
+
+    // 1. READ (Real-time)
+    
+// 1. READ (Real-time)
+// กำหนด Query สำหรับดึงข้อมูลสินค้า
+const q = query(productsCol, orderBy("created_at", "desc"));
+
+// ตรวจสอบสถานะ Login ของผู้ใช้
+onAuthStateChanged(auth, (user) => {
+
+    if (user) {
+
+        // กรณี Login สำเร็จ
+        console.log("Login สำเร็จ:", user.email);
+
+        // ซ่อนหน้า Login
+        loginSection.classList.add("hidden");
+
+        // แสดงหน้าจัดการสินค้า
+        productsSection.classList.remove("hidden");
+
+        // แสดง Email ผู้ใช้งาน
+        userEmail.textContent = user.email;
+
+        // ป้องกันการเปิด Listener ซ้ำ
+        if (unsubscribeProducts) {
+            unsubscribeProducts();
+            unsubscribeProducts = null;
+        }
+
+        // เริ่มดึงข้อมูลสินค้าแบบ Real-time
+        unsubscribeProducts = onSnapshot(q, (snapshot) => {
+
+            allDocs = snapshot.docs.map(d => ({
+                id: d.id,
+                ...d.data()
+            }));
+
+            renderDocuments();
+
+        }, (error) => {
+
+            console.error("Firestore Error:", error);
+
+            Swal.fire(
+                "อ่านข้อมูลไม่สำเร็จ",
+                "กรุณาตรวจสอบ Firestore Security Rules",
+                "error"
+            );
+        });
+
+    } else {
+
+        // กรณีไม่ได้ Login หรือ Logout
+
+        console.log("ยังไม่ได้เข้าสู่ระบบ");
+
+        // หยุดฟังข้อมูล Firestore
+        if (unsubscribeProducts) {
+            unsubscribeProducts();
+            unsubscribeProducts = null;
+        }
+
+        // ล้างข้อมูลสินค้าออกจากหน้าจอ
+        allDocs = [];
+
+        document.getElementById("docCount").textContent = "0";
+
+        document.getElementById("docList").innerHTML =
+            '<div class="card rounded-2xl p-10 text-center text-slate-400">กรุณาเข้าสู่ระบบเพื่อดูข้อมูลสินค้า</div>';
+
+        // ล้าง Email ผู้ใช้งาน
+        userEmail.textContent = "";
+
+        // ซ่อนหน้าจัดการสินค้า
+        productsSection.classList.add("hidden");
+
+        // แสดงหน้า Login
+        loginSection.classList.remove("hidden");
+    }
+
+});
+
+    function renderDocuments() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const filtered = allDocs.filter(item =>
+        (item.name || "").toLowerCase().includes(keyword) ||
+        (item.category || "").toLowerCase().includes(keyword)
+      );
+
+      document.getElementById("docCount").textContent = filtered.length;
+      const container = document.getElementById("docList");
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="card rounded-2xl p-10 text-center text-slate-400">
+            ยังไม่มีข้อมูลใน Collection <code>products</code> — กดปุ่ม <strong>"+ โหลดข้อมูลตัวอย่าง"</strong> ด้านบนเพื่อเริ่มต้น
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="card rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+          <div class="flex justify-between items-start gap-4">
+            <div>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-medium">
+                ${escapeHtml(item.category)}
+              </span>
+              <h3 class="text-lg font-semibold text-slate-800 mt-1">${escapeHtml(item.name)}</h3>
+              <p class="text-indigo-600 font-semibold">${Number(item.price).toLocaleString()} บาท</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="editPrice('${item.id}', ${Number(item.price)})"
+                class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium transition">
+                แก้ราคา
+              </button>
+              <button onclick="deleteDocument('${item.id}')"
+                class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition">
+                ลบ
+              </button>
+            </div>
+          </div>
+          <details class="mt-3">
+            <summary class="text-xs text-slate-500 cursor-pointer hover:text-indigo-600">
+              ดูโครงสร้าง JSON Document (Document ID: ${escapeHtml(item.id)})
+            </summary>
+            <pre class="mt-2 p-3 rounded-xl bg-slate-800 text-emerald-300 text-xs overflow-x-auto">${escapeHtml(JSON.stringify(item, null, 2))}</pre>
+          </details>
+        </div>
+      `).join("");
+    }
+
+    // 2. CREATE
+    document.getElementById("productForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const category = document.getElementById("category").value.trim();
+      const price = Number(document.getElementById("price").value);
+      const specsRaw = document.getElementById("specs").value.trim();
+
+      let specs = {};
+      if (specsRaw) {
+        try {
+          specs = JSON.parse(specsRaw);
+        } catch {
+          Swal.fire("รูปแบบ JSON ไม่ถูกต้อง", "กรุณาตรวจสอบเครื่องหมาย  หรือ {} ในช่อง specs", "error");
+          return;
+        }
+      }
+
+      await addDoc(productsCol, {
+        name, category, price, specs,
+        created_at: new Date().toISOString()
+      });
+
+      e.target.reset();
+      document.getElementById("specs").value = '{"ram": "8GB", "ports": 4}';
+      Swal.fire({ icon: "success", title: "บันทึกขึ้น Cloud แล้ว", timer: 1100, showConfirmButton: false });
+    });
+
+    // 3. UPDATE
+    window.editPrice = async (id, currentPrice) => {
+      const { value: newPrice } = await Swal.fire({
+        title: "แก้ไขราคาสินค้า",
+        input: "number",
+        inputValue: currentPrice,
+        inputLabel: "ระบุราคาใหม่ (บาท)",
+        showCancelButton: true,
+        confirmButtonText: "บันทึก",
+        cancelButtonText: "ยกเลิก"
+      });
+
+      if (newPrice !== undefined && newPrice !== "") {
+        await updateDoc(doc(db, "products", id), {
+          price: Number(newPrice),
+          updated_at: new Date().toISOString()
+        });
+      }
+    };
+
+    // 4. DELETE
+    window.deleteDocument = async (id) => {
+      const res = await Swal.fire({
+        title: "ยืนยันการลบ?",
+        text: `ต้องการลบ Document ID: ${id} หรือไม่`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#e11d48",
+        confirmButtonText: "ลบเลย",
+        cancelButtonText: "ยกเลิก"
+      });
+
+      if (res.isConfirmed) {
+        await deleteDoc(doc(db, "products", id));
+      }
+    };
+
+    // Seed Sample Data
+    document.getElementById("btnSeed").addEventListener("click", async () => {
+      const samples = [
+        {
+          name: "ESP32-S3 DevKit",
+          category: "Microcontroller",
+          price: 350,
+          tags: ["iot", "wifi", "bluetooth"],
+          specs: { cpu: "Dual-Core", flash: "16MB" },
+          created_at: new Date(Date.now() - 2000).toISOString()
+        },
+        {
+          name: "Raspberry Pi 5 8GB",
+          category: "SBC",
+          price: 3200,
+          tags: ["linux", "ai", "edge"],
+          specs: { ram: "8GB", ports: 4, pcie: true },
+          created_at: new Date(Date.now() - 1000).toISOString()
+        },
+        {
+          name: "Mechanical Keyboard",
+          category: "Accessory",
+          price: 1890,
+          tags: ["gaming", "rgb"],
+          specs: { switch: "Red", layout: "75%", wireless: true },
+          created_at: new Date().toISOString()
+        }
+      ];
+
+      const batch = writeBatch(db);
+      samples.forEach(item => batch.set(doc(productsCol), item));
+      await batch.commit();
+      Swal.fire({ icon: "success", title: "เพิ่มข้อมูลตัวอย่าง 3 รายการแล้ว", timer: 1200, showConfirmButton: false });
+    });
+
+    // Clear Collection
+    document.getElementById("btnClear").addEventListener("click", async () => {
+      const res = await Swal.fire({
+        title: "ล้างข้อมูลทั้งหมดใน Collection?",
+        text: "ข้อมูลทั้งหมดใน products บน Firestore จะถูกลบ",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#e11d48",
+        confirmButtonText: "ยืนยัน",
+        cancelButtonText: "ยกเลิก"
+      });
+      if (res.isConfirmed) {
+        const snapshot = await getDocs(productsCol);
+        const batch = writeBatch(db);
+        snapshot.docs.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+      }
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderDocuments);
+  </script>
+</body>
+
+</html>
